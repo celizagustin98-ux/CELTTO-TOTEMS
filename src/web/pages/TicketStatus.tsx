@@ -114,9 +114,9 @@ export default function TicketStatus() {
         <header className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <Logo version={info.logoVersion} className="h-9 w-9" rounded="rounded-lg" />
-            <div className="truncate text-sm font-medium text-white/80">{info.orgName}</div>
+            <div className="line-clamp-2 text-sm font-medium leading-tight text-white/80">{info.orgName}</div>
           </div>
-          <LanguagePills className="scale-90" />
+          <LanguagePills size="sm" className="shrink-0" />
         </header>
 
         <div className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-white/45"><Lock size={12} /> Panel privado de tu turno</div>

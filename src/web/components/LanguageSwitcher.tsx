@@ -25,11 +25,11 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
 }
 
 /** Botones grandes de idioma para el tótem táctil. */
-export function LanguagePills({ className = '' }: { className?: string }) {
+export function LanguagePills({ className = '', size = 'md' }: { className?: string; size?: 'md' | 'sm' }) {
   const { i18n } = useTranslation()
   const cur = i18n.language?.slice(0, 2) || 'es'
   return (
-    <div className={`flex gap-1.5 ${className}`} role="group" aria-label="Idioma / Language">
+    <div className={`flex ${size === 'sm' ? 'gap-1' : 'gap-1.5'} ${className}`} role="group" aria-label="Idioma / Language">
       {SUPPORTED_LANGS.map((l) => (
         <button
           key={l.code}
@@ -40,7 +40,7 @@ export function LanguagePills({ className = '' }: { className?: string }) {
           }}
           aria-pressed={cur === l.code}
           title={l.label}
-          className={`min-h-11 min-w-12 rounded-xl px-3 text-sm font-semibold uppercase tracking-wide transition ${
+          className={`${size === 'sm' ? 'min-h-9 min-w-9 rounded-lg px-2 text-xs' : 'min-h-11 min-w-12 rounded-xl px-3 text-sm'} font-semibold uppercase tracking-wide transition ${
             cur === l.code ? 'bg-white text-night shadow' : 'bg-white/10 text-white/80 hover:bg-white/20'
           }`}
         >

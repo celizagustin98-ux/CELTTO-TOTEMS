@@ -150,7 +150,7 @@ export default function Account() {
           {user.mfaEnabled && !backup && !forced && (
             <details className="mt-5 rounded-xl border border-line p-4">
               <summary className="cursor-pointer text-[13.5px] font-medium">Desactivar doble factor</summary>
-              <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+              <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
                 <Field label="Contraseña"><input type="password" className={inputCls} value={disable.password} onChange={(e) => setDisable({ ...disable, password: e.target.value })} autoComplete="current-password" /></Field>
                 <Field label="Código actual"><input className={`${inputCls} font-mono`} value={disable.code} onChange={(e) => setDisable({ ...disable, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} inputMode="numeric" /></Field>
                 <Button variant="danger" onClick={turnOff} disabled={busy || !disable.password || disable.code.length !== 6}>Desactivar</Button>

@@ -42,7 +42,7 @@ export function ProductivityTab({ from, to, canExport }: { from: string; to: str
         <StatCard label="Atendidos" value={t.done} icon={<UserCheck size={16} />} tone="ok" hint={t.attendRate != null ? `${t.attendRate}% de los turnos emitidos` : undefined} />
         <StatCard label="Ausentes" value={t.absent} icon={<UserX size={16} />} tone={t.absent > t.done * 0.15 ? 'warn' : 'brand'} hint={`${t.transferred} derivados · ${t.cancelled} cancelados`} />
         <StatCard label="Atención promedio" value={t.avgServiceMin ?? 0} icon={<Clock size={16} />} format={(n) => (t.avgServiceMin == null ? '—' : `${n.toFixed(1)} min`)} hint="Desde que inicia hasta que finaliza" />
-        <StatCard label="Espera promedio" value={t.avgWaitMin ?? 0} icon={<Gauge size={16} />} format={(n) => (t.avgWaitMin == null ? '—' : `${n.toFixed(1)} min`)} hint={`Máxima: ${fmtMin(t.maxWaitMin)}`} />
+        <StatCard label="Espera promedio" value={t.avgWaitMin ?? 0} icon={<Gauge size={16} />} format={(n) => (t.avgWaitMin == null ? '—' : `${n.toFixed(1)} min`)} hint={`Máxima: ${t.avgWaitMin == null ? '—' : fmtMin(t.maxWaitMin)}`} />
       </div>
 
       <div className="surface overflow-hidden">

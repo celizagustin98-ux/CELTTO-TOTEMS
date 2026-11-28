@@ -533,7 +533,7 @@ function DocumentStep({ accent, busy, optional, onSubmit, onSkip }: { accent: st
     onSubmit(v)
   }
   return (
-    <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1fr_26rem]">
+    <div className="grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <div>
         <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-2xl ring-1 ring-white/20" style={{ background: `${accent}33` }}>
           <IdCard size={32} />
@@ -591,7 +591,7 @@ function RegisterStep({ accent, document, consentText, onBack, onSubmit }: { acc
         </div>
         <button onClick={onBack} className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-lg text-white/80 active:scale-95"><ArrowLeft size={20} /> {t('totem.back')}</button>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_14rem]">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14rem]">
         <Input id="first" label={t('reg.firstName')} value={first} />
         <Input id="last" label={t('reg.lastName')} value={last} />
         <div className="rounded-2xl bg-white/[0.04] px-5 py-3 ring-1 ring-white/10">

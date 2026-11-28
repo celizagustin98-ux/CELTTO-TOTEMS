@@ -168,7 +168,7 @@ export default function MediaPage() {
     <div className="space-y-6">
       <PageHeader title="Publicidad" description="Imágenes y videos que rotan en el recuadro de publicidad de la TV. Se cargan por dirección o desde una carpeta compartida de otro servidor: no hace falta guardarlos acá." />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-5">
           <div className="surface flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
             <Toggle checked={settings.tv_media_enabled} onChange={(v) => void saveSetting({ tv_media_enabled: v }, v ? 'Publicidad activada' : 'Publicidad desactivada')} label="Mostrar publicidad en la TV" />
@@ -196,7 +196,7 @@ export default function MediaPage() {
                   <h2 className="font-semibold">Agregar por dirección</h2>
                   <p className="text-[13px] text-muted">Pegá la dirección de una imagen o video publicado en otro servidor (por ejemplo, la intranet). La TV lo carga directo desde ahí.</p>
                 </div>
-                <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                   <Field label="Dirección (URL)">
                     <div className="relative">
                       <Globe size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -214,7 +214,7 @@ export default function MediaPage() {
                   </div>
                 )}
                 {mixed && <p className="rounded-lg bg-warn-soft px-3 py-2 text-[12.5px] text-warn">El panel está en https y la dirección en http: algunas TVs podrían bloquearla. Si pasa, usá https o la carpeta compartida.</p>}
-                <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
                   <Field label="Nombre (opcional)"><input className={inputCls} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Campaña de vacunación" /></Field>
                   <Field label="Tipo" hint={autoKind ? `Detectado: ${autoKind === 'video' ? 'video' : 'imagen'}` : 'Elegilo si la dirección no termina en .mp4, .jpg…'}>
                     <select className={inputCls} value={form.kind || autoKind || ''} onChange={(e) => setForm({ ...form, kind: e.target.value as '' | 'image' | 'video' })}>
@@ -319,7 +319,7 @@ export default function MediaPage() {
                       <div className="flex items-center gap-1.5 text-[12px] text-muted">
                         <span className={`badge ${m.kind === 'video' ? 'badge-brand' : 'badge-muted'}`}>{m.kind === 'video' ? 'Video' : 'Imagen'}</span>
                         <span className="badge badge-muted">{m.source === 'url' ? 'Dirección' : `Subido${m.size ? ` · ${mb(m.size)}` : ''}`}</span>
-                        {m.source === 'url' && <span className="truncate">{m.url}</span>}
+                        {m.source === 'url' && <span className="min-w-0 truncate" title={m.url}>{m.url}</span>}
                       </div>
                     </div>
                     <button onClick={() => void move(m.id, -1)} disabled={i === 0} className="rounded-md p-1.5 text-muted hover:bg-paper disabled:opacity-30" aria-label="Subir en la lista"><ArrowUp size={15} /></button>

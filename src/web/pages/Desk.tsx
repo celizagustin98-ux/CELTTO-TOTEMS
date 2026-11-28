@@ -291,7 +291,7 @@ export default function Desk() {
           </div>
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="space-y-5">
             {/* Pasos de la atención */}
             <div className="flex items-center gap-2 text-[12.5px] font-medium">

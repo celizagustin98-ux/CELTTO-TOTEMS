@@ -114,7 +114,7 @@ export default function Sectors() {
       />
       {sectors.length === 0 && <Empty icon={<Layers size={22} />} title="Creá tu primera secretaría" hint="Por ejemplo “Secretaría A”, con los botones “Turno nuevo” y “Continuar atención”." />}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_25rem]">
         <div className="grid content-start gap-5 lg:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           {sectors.map((s) => (
             <Card key={s.id} className={`overflow-hidden transition-shadow ${previewId === s.id ? 'ring-2 ring-brand/50' : ''}`}>
@@ -254,7 +254,7 @@ export default function Sectors() {
             </>
           }
         >
-          <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
             <div className="space-y-4">
               <Field label="Texto del botón">
                 <input className={inputCls} value={bf.label} onChange={(e) => setBf({ ...bf, label: e.target.value })} placeholder="Turno nuevo" autoFocus />
