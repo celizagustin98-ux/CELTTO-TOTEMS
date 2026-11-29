@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import { BellRing, CheckCircle2, Clock, Lock, MapPin, Users, Volume2, WifiOff, XCircle } from 'lucide-react'
 import { api } from '../lib/api'
-import { clock, textOn } from '../lib/format'
+import { clock, isLongCode, textOn } from '../lib/format'
 import { useDebounced, useLive } from '../lib/live'
 import { LanguagePills } from '../components/LanguageSwitcher'
 import { Logo } from '../components/Brand'
@@ -124,7 +124,7 @@ export default function TicketStatus() {
         <motion.div layout className="mt-4 overflow-hidden rounded-[1.75rem] shadow-2xl ring-1 ring-white/10" style={{ background: `linear-gradient(150deg, ${color}, color-mix(in srgb, ${color} 60%, #0b1220))`, color: textOn(color) }}>
           <div className="px-6 pb-6 pt-5 text-center">
             <div className="text-[12px] font-semibold uppercase tracking-[0.2em] opacity-80">{t('ticket.yours')}</div>
-            <div className="num mt-1 text-[5.5rem] leading-none">{info.code}</div>
+            <div className={`num mt-1 whitespace-nowrap leading-none ${isLongCode(info.code) ? 'text-[3.25rem]' : 'text-[5.5rem]'}`}>{info.code}</div>
             <div className="mt-1 text-[15px] opacity-90">{info.buttonLabel ? `${info.buttonLabel} · ` : ''}{info.sectorName}</div>
             <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-[13px] font-medium">
               {calling ? <BellRing size={14} className="pulse-dot" /> : finished ? <CheckCircle2 size={14} /> : <Clock size={14} />}

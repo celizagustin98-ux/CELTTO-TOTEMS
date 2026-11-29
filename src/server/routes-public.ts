@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { closeOtherSessions, closeSession, loadUser, mfaRequired, openSession } from './auth.js'
-import { newBackupCodes, newTotpSecret, otpauthUrl, useBackupCode, verifyTotp } from './totp.js'
+import { matchTotp, newBackupCodes, newTotpSecret, otpauthUrl, useBackupCode, verifyTotp } from './totp.js'
 import { newToken, sha256 } from './security.js'
 import { can } from './permissions.js'
 import type { Ctx } from './db.js'
@@ -93,9 +93,12 @@ export function publicRoutes(app: FastifyInstance, ctx: Ctx) {
       await ctx.db.deleteFrom('auth_challenges').where('token_hash', '=', ch.token_hash).execute()
       throw new HttpError(401, 'Demasiados códigos incorrectos. Volvé a ingresar usuario y contraseña.')
     }
-    const u = await ctx.db.selectFrom('users').select(['id', 'totp_secret_enc', 'totp_backup', 'active']).where('id', '=', ch.user_id).executeTakeFirstOrThrow()
+    const u = await ctx.db.selectFrom('users').select(['id', 'totp_secret_enc', 'totp_backup', 'totp_last_step', 'active']).where('id', '=', ch.user_id).executeTakeFirstOrThrow()
     const secret = ctx.crypto.decrypt(u.totp_secret_enc)
-    let ok = !!secret && verifyTotp(secret, b.code)
+    const step = secret ? matchTotp(secret, b.code, u.totp_last_step == null ? null : Number(u.totp_last_step)) : null
+    let ok = step !== null
+    // El mismo código de 6 dígitos no sirve dos veces (evita que alguien reutilice un código visto o interceptado)
+    if (ok) await ctx.db.updateTable('users').set({ totp_last_step: step }).where('id', '=', u.id).execute()
     if (!ok) {
       const rest = useBackupCode(u.totp_backup, b.code)
       if (rest) {
@@ -130,11 +133,12 @@ export function publicRoutes(app: FastifyInstance, ctx: Ctx) {
     const { code } = z.object({ code: z.string().trim().length(6) }).parse(req.body)
     const row = await ctx.db.selectFrom('users').select('totp_pending_enc').where('id', '=', me.id).executeTakeFirstOrThrow()
     const secret = ctx.crypto.decrypt(row.totp_pending_enc)
-    if (!secret || !verifyTotp(secret, code)) throw new HttpError(400, 'El código no coincide. Revisá la hora del celular y probá de nuevo.')
+    const step = secret ? matchTotp(secret, code) : null
+    if (!secret || step === null) throw new HttpError(400, 'El código no coincide. Revisá la hora del celular y probá de nuevo.')
     const backup = newBackupCodes()
     await ctx.db
       .updateTable('users')
-      .set({ totp_secret_enc: ctx.crypto.encrypt(secret), totp_pending_enc: null, totp_enabled: 1, totp_backup: JSON.stringify(backup.hashes) })
+      .set({ totp_secret_enc: ctx.crypto.encrypt(secret), totp_pending_enc: null, totp_enabled: 1, totp_backup: JSON.stringify(backup.hashes), totp_last_step: step })
       .where('id', '=', me.id)
       .execute()
     await closeOtherSessions(ctx, me.id, req.cookies?.sid)
@@ -147,10 +151,11 @@ export function publicRoutes(app: FastifyInstance, ctx: Ctx) {
     if (!me) throw new HttpError(401, 'Sin sesión')
     const b = z.object({ password: z.string().min(1).max(200), code: z.string().trim().min(6).max(20) }).parse(req.body)
     if (await mfaRequired(ctx, me.role)) throw new HttpError(400, 'Tu rol exige doble factor: no se puede desactivar')
-    const row = await ctx.db.selectFrom('users').select(['password_hash', 'totp_secret_enc']).where('id', '=', me.id).executeTakeFirstOrThrow()
+    const row = await ctx.db.selectFrom('users').select(['password_hash', 'totp_secret_enc', 'totp_last_step']).where('id', '=', me.id).executeTakeFirstOrThrow()
     const secret = ctx.crypto.decrypt(row.totp_secret_enc)
-    if (!(await verifyPassword(b.password, row.password_hash)) || !secret || !verifyTotp(secret, b.code)) throw new HttpError(400, 'Contraseña o código incorrectos')
-    await ctx.db.updateTable('users').set({ totp_enabled: 0, totp_secret_enc: null, totp_backup: null }).where('id', '=', me.id).execute()
+    const lastStep = row.totp_last_step == null ? null : Number(row.totp_last_step)
+    if (!(await verifyPassword(b.password, row.password_hash)) || !secret || !verifyTotp(secret, b.code, lastStep)) throw new HttpError(400, 'Contraseña o código incorrectos')
+    await ctx.db.updateTable('users').set({ totp_enabled: 0, totp_secret_enc: null, totp_backup: null, totp_last_step: null }).where('id', '=', me.id).execute()
     await audit(ctx, { userId: me.id, action: 'mfa.disable', ip: req.ip })
     return { ok: true }
   })

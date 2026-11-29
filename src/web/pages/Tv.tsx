@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { BellOff, BellRing, Megaphone, Volume2, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api, type CallTicket, type Settings } from '../lib/api'
-import { clock, longDate, textOn } from '../lib/format'
+import { clock, isLongCode, longDate, textOn } from '../lib/format'
 import { useDebounced, useLive, useNow } from '../lib/live'
 import { Announcer, fillTemplate } from '../lib/sound'
 import { isLang, setAppLanguage } from '../i18n'
@@ -89,7 +89,14 @@ export default function Tv() {
   }, [])
 
   useEffect(() => {
-    if (!featured && st?.recent[0]) setFeatured({ t: st.recent[0], recall: false, at: 0 })
+    if (!st) return
+    // Si el turno destacado dejó de estar llamado (lo derivaron a otra secretaría o se canceló), no se sigue mostrando
+    // como "Llamando": la TV pasa al último llamado vigente. Se da un margen por si el aviso llegó antes que la recarga.
+    if (featured && !st.recent.some((r) => r.id === featured.t.id) && (!featured.at || Date.now() - featured.at > 4000)) {
+      setFeatured(st.recent[0] ? { t: st.recent[0], recall: false, at: 0 } : null)
+      return
+    }
+    if (!featured && st.recent[0]) setFeatured({ t: st.recent[0], recall: false, at: 0 })
   }, [st, featured])
 
   const connected = useLive((m) => {
@@ -146,7 +153,7 @@ export default function Tv() {
             {fresh ? <BellRing size={16} className="pulse-dot" /> : <Megaphone size={16} />}
             {featured.recall ? t('tv.recall') : t('tv.nowCalling')}
           </div>
-          <div className={`num leading-none ${big ? 'mt-4 text-[clamp(6rem,15vw,13rem)]' : 'mt-2 text-[clamp(4rem,7vw,7rem)]'}`}>{featured.t.code}</div>
+          <div className={`num whitespace-nowrap leading-none ${big ? 'mt-4' : 'mt-2'} ${isLongCode(featured.t.code) ? (big ? 'text-[clamp(4rem,9vw,8rem)]' : 'text-[clamp(2.5rem,4.2vw,4.2rem)]') : big ? 'text-[clamp(6rem,15vw,13rem)]' : 'text-[clamp(4rem,7vw,7rem)]'}`}>{featured.t.code}</div>
           <div className={`font-semibold ${big ? 'mt-5 text-[clamp(1.6rem,3vw,2.8rem)]' : 'mt-3 text-[clamp(1.1rem,1.7vw,1.6rem)]'}`}>
             {t('tv.goTo')} {featured.t.sectorName}
           </div>
@@ -175,7 +182,7 @@ export default function Tv() {
             return (
               <motion.li key={r.id + r.at} layout initial={{ opacity: 0, x: 30, height: 0 }} animate={{ opacity: 1, x: 0, height: 'auto' }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }} className="flex items-stretch overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/[0.06]">
                 <span className="w-2 shrink-0" style={{ background: r.color }} />
-                <span className="num px-4 py-3 text-[2.4rem] leading-none">{r.code}</span>
+                <span className={`num whitespace-nowrap px-4 py-3 leading-none ${isLongCode(r.code) ? 'text-[1.6rem]' : 'text-[2.4rem]'}`}>{r.code}</span>
                 <span className="flex min-w-0 flex-1 flex-col justify-center pr-4 text-right leading-tight">
                   <span className="truncate text-lg font-medium">{r.sectorName}{r.desk ? ` · ${r.desk}` : ''}</span>
                   <span className="text-sm text-white/45">{mins < 1 ? t('tv.now') : t('tv.ago', { n: mins })}</span>

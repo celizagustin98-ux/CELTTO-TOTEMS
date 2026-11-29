@@ -166,6 +166,13 @@ export const Spinner = ({ className = '' }: { className?: string }) => (
   </div>
 )
 
+/** Carga de pantalla completa (arranque, sesión, cambio de pantalla): centrada en el medio. */
+export const PageSpinner = () => (
+  <div className="grid min-h-full place-items-center bg-paper">
+    <Spinner className="py-0" />
+  </div>
+)
+
 export const ErrorBox = ({ msg, retry }: { msg: string; retry?: () => void }) => (
   <div className="surface flex flex-col items-start gap-3 border-danger/20 bg-danger-soft p-5" role="alert">
     <p className="text-[14px] text-danger">{msg}</p>

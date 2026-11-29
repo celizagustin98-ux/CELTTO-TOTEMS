@@ -8,9 +8,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../auth'
 import { api, type Stats } from '../lib/api'
-import { elapsed, fmtMin, hhmm, textOn, waitLevel, waitMin } from '../lib/format'
+import { elapsed, fmtMin, hhmm, isLongCode, textOn, waitLevel, waitMin } from '../lib/format'
 import { useDebounced, useLive, useNow } from '../lib/live'
-import { Avatar, Button, ErrorBox, Field, Kbd, Modal, Spinner, inputCls, useConfirm, useHotkeys, useTheme, useToast } from '../ui'
+import { Avatar, Button, ErrorBox, Field, Kbd, Modal, PageSpinner, inputCls, useConfirm, useHotkeys, useTheme, useToast } from '../ui'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 
 interface Patient { id: number; name: string; document: string; documentType: string; visits: number; phone: string | null; notes: string | null; healthInsurance: string | null; insuranceNumber: string | null }
@@ -209,7 +209,7 @@ export default function Desk() {
     return (st?.waiting ?? []).filter((w) => !term || w.code.toLowerCase().includes(term) || (w.patientName ?? '').toLowerCase().includes(term) || w.buttonLabel.toLowerCase().includes(term))
   }, [st?.waiting, q])
 
-  if (!st) return error ? <div className="p-6"><ErrorBox msg={error} retry={load} /></div> : <Spinner />
+  if (!st) return error ? <div className="p-6"><ErrorBox msg={error} retry={load} /></div> : <PageSpinner />
   const { sector, waiting, thresholds, mine } = st
   const fg = textOn(sector.color)
   const oldest = waiting.length ? Math.max(...waiting.map((w) => waitMin(w.createdAt, now))) : 0
@@ -316,7 +316,7 @@ export default function Desk() {
                         <div className="flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.16em] opacity-90">
                           {cur.status === 'called' ? <><BellRing size={14} className="pulse-dot" /> {t('desk.calledWaiting')}</> : <><Play size={14} /> {t('desk.serving')}</>}
                         </div>
-                        <div className="num mt-1 text-[clamp(4.5rem,11vw,7.5rem)] leading-[0.9]">{cur.code}</div>
+                        <div className={`num mt-1 whitespace-nowrap leading-[0.9] ${isLongCode(cur.code) ? 'text-[clamp(3rem,6.5vw,4.5rem)]' : 'text-[clamp(4.5rem,11vw,7.5rem)]'}`}>{cur.code}</div>
                         <div className="mt-2 text-[15px] opacity-90">
                           {cur.buttonLabel} · {t('desk.waited', { n: waitMin(cur.createdAt, Date.parse(cur.calledAt ?? cur.createdAt)) })}
                           {cur.recallCount > 0 ? ` · ${cur.recallCount} ${t('desk.recalls')}` : ''}
@@ -384,7 +384,7 @@ export default function Desk() {
                     <div className="relative">
                       <div className="text-[12.5px] font-semibold uppercase tracking-[0.18em] text-muted">Siguiente en la fila</div>
                       <motion.div key={next.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-2 flex items-center justify-center gap-4">
-                        <span className="num text-6xl" style={{ color: sector.color }}>{next.code}</span>
+                        <span className={`num whitespace-nowrap ${isLongCode(next.code) ? 'text-4xl' : 'text-6xl'}`} style={{ color: sector.color }}>{next.code}</span>
                         <div className="text-left">
                           <div className="font-semibold">{next.patientName ?? t('desk.unidentified')}</div>
                           <div className="text-[13px] text-muted">{next.buttonLabel} · espera {waitMin(next.createdAt, now)} min</div>

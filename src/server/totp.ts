@@ -52,16 +52,23 @@ export function totpCode(secret: string, step = Math.floor(Date.now() / 30000)):
   return String(n % 1_000_000).padStart(6, '0')
 }
 
-/** Acepta el código actual y uno antes/después (tolerancia de reloj de ±30 s). */
-export function verifyTotp(secret: string, code: string): boolean {
-  if (!/^\d{6}$/.test(code)) return false
+/**
+ * Acepta el código actual y uno antes/después (tolerancia de reloj de ±30 s).
+ * Devuelve el intervalo que coincidió (para guardarlo y rechazar el mismo código otra vez) o null.
+ * `lastStep`: último intervalo ya usado; ese y los anteriores se rechazan.
+ */
+export function matchTotp(secret: string, code: string, lastStep?: number | null): number | null {
+  if (!/^\d{6}$/.test(code)) return null
   const now = Math.floor(Date.now() / 30000)
   for (const d of [-1, 0, 1]) {
-    const a = Buffer.from(totpCode(secret, now + d))
-    if (timingSafeEqual(a, Buffer.from(code))) return true
+    const step = now + d
+    if (lastStep != null && step <= lastStep) continue
+    if (timingSafeEqual(Buffer.from(totpCode(secret, step)), Buffer.from(code))) return step
   }
-  return false
+  return null
 }
+
+export const verifyTotp = (secret: string, code: string, lastStep?: number | null) => matchTotp(secret, code, lastStep) !== null
 
 export const otpauthUrl = (secret: string, account: string, issuer: string) =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`

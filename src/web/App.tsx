@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, RequireRole, STAFF, homeFor, useAuth } from './auth'
-import { ToastProvider, ConfirmProvider, Spinner } from './ui'
+import { ToastProvider, ConfirmProvider, PageSpinner } from './ui'
 
 // Carga dividida: cada pantalla se descarga solo cuando se usa (el tótem y la TV no bajan el panel maestro)
 const Login = lazy(() => import('./pages/Login'))
@@ -14,7 +14,7 @@ const Account = lazy(() => import('./pages/Account'))
 
 function Home() {
   const { user, loading } = useAuth()
-  if (loading) return <Spinner />
+  if (loading) return <PageSpinner />
   return <Navigate to={user ? homeFor(user) : '/login'} replace />
 }
 
@@ -23,7 +23,7 @@ export default function App() {
     <AuthProvider>
       <ToastProvider>
         <ConfirmProvider>
-          <Suspense fallback={<Spinner />}>
+          <Suspense fallback={<PageSpinner />}>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />

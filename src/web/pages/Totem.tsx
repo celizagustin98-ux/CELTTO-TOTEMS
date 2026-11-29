@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, CloudOff, IdCard, Printer, Settings2, ShieldCheck, UserRoundPlus, WifiOff } from 'lucide-react'
 import { api, ApiError, type Settings } from '../lib/api'
-import { clock, longDate, textOn } from '../lib/format'
+import { clock, isLongCode, longDate, textOn } from '../lib/format'
 import { useIdle, useLive, useNow } from '../lib/live'
 import { isLang, setAppLanguage } from '../i18n'
 import { LanguagePills } from '../components/LanguageSwitcher'
@@ -342,9 +342,9 @@ export default function Totem() {
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-x-clip">
         <AnimatePresence mode="wait">
           {!sector ? (
-            <motion.div key="sectors" {...slide} className="grid min-h-0 flex-1 content-start gap-4 overflow-auto p-8 sm:grid-cols-2">
+            <motion.div key="sectors" {...slide} className="mx-auto grid min-h-0 w-full max-w-5xl flex-1 content-center gap-5 overflow-auto p-8 sm:grid-cols-2">
               {data.sectors.map((s) => (
-                <button key={s.id} onClick={() => { store.set(KEY, String(s.id)); setSectorId(s.id) }} className="flex min-h-32 items-center rounded-3xl p-7 text-left text-3xl font-semibold shadow-xl transition active:scale-[0.98]" style={{ background: s.color, color: textOn(s.color) }}>
+                <button key={s.id} onClick={() => { store.set(KEY, String(s.id)); setSectorId(s.id) }} className="flex min-h-44 items-center justify-center rounded-3xl p-7 text-center text-3xl font-semibold shadow-xl transition active:scale-[0.98]" style={{ background: s.color, color: textOn(s.color) }}>
                   {s.name}
                 </button>
               ))}
@@ -428,7 +428,7 @@ export default function Totem() {
                   <span>{issued.patientName ? t('flow.hello', { name: issued.patientName }) : t('totem.yourTicket')}</span>
                   {issued.priorityName && <span className="rounded-full bg-black/20 px-3 py-1 normal-case tracking-normal">{issued.priorityName}</span>}
                 </div>
-                <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 200, damping: 14 }} className="num mt-2 text-[clamp(6rem,20vw,11rem)] leading-[0.9]">
+                <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.15, type: 'spring', stiffness: 200, damping: 14 }} className={`num mt-2 whitespace-nowrap leading-[0.9] ${isLongCode(issued.code) ? 'text-[clamp(3.5rem,11vw,6.5rem)]' : 'text-[clamp(6rem,20vw,11rem)]'}`}>
                   {issued.code}
                 </motion.div>
                 <div className="display mt-2 text-3xl">{issued.label}</div>
@@ -468,7 +468,7 @@ export default function Totem() {
           <div style={{ fontSize: 13, marginTop: 2 }}>{issued.sectorName}</div>
           <div style={{ borderTop: '1px dashed #000', margin: '8px 0' }} />
           <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 }}>{t('totem.yourTicket')}</div>
-          <div style={{ fontSize: 66, fontWeight: 800, lineHeight: 1, margin: '4px 0', letterSpacing: -1 }}>{issued.code}</div>
+          <div style={{ fontSize: isLongCode(issued.code) ? 40 : 66, fontWeight: 800, lineHeight: 1, margin: '4px 0', letterSpacing: -1 }}>{issued.code}</div>
           <div style={{ fontSize: 16, fontWeight: 600 }}>{issued.label}</div>
           {issued.patientName && <div style={{ fontSize: 13, marginTop: 2 }}>{issued.patientName}</div>}
           {issued.priorityName && <div style={{ fontSize: 12, marginTop: 2 }}>{t('totem.priority')}: {issued.priorityName}</div>}
