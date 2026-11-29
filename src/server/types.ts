@@ -73,6 +73,8 @@ export interface Database {
     totp_pending_enc: string | null
     totp_enabled: number
     totp_backup: string | null
+    /** bigint: PostgreSQL lo devuelve como texto */
+    totp_last_step: number | string | null
     password_changed_at: string | null
   }
   sessions: { token_hash: string; user_id: number; expires_at: string; created_at: string }

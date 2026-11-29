@@ -6,7 +6,8 @@ import { useState } from 'react'
  */
 export function Logo({ className = 'h-10 w-10', version, rounded = 'rounded-xl' }: { className?: string; version?: string | null; rounded?: string }) {
   const [failed, setFailed] = useState(false)
-  if (!failed && version !== null) {
+  // Solo se pide el logo si se sabe que existe (evita pedidos 404 cuando la institución no subió uno)
+  if (!failed && version) {
     return (
       <img
         src={`/api/public/logo${version ? `?v=${encodeURIComponent(version)}` : ''}`}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useAnimationControls } from 'framer-motion'
 import { ArrowLeft, ArrowRight, BellRing, DatabaseBackup, Eye, EyeOff, Loader2, Lock, ShieldCheck, TrendingUp, User as UserIcon, Users, KeyRound, Timer } from 'lucide-react'
 import { api } from '../lib/api'
 import { homeFor, useAuth } from '../auth'
@@ -25,7 +25,7 @@ function ProductShowcase() {
   const queue = [n + 1, n + 2, n + 3].map((x) => `A-${String(x).padStart(3, '0')}`)
   return (
     <div className="relative h-[24rem] w-full max-w-lg">
-      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, type: 'spring', stiffness: 120 }} className="absolute left-0 top-6 w-72">
+      <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2, type: 'spring', stiffness: 120 }} className="absolute left-0 top-10 w-64">
         <div className="float-soft overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 p-5 text-white shadow-2xl shadow-teal-900/50 ring-1 ring-white/20">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80"><BellRing size={13} className="pulse-dot" /> Llamando</div>
           <AnimatePresence mode="wait">
@@ -40,10 +40,11 @@ function ProductShowcase() {
       <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4, type: 'spring', stiffness: 120 }} className="absolute right-0 top-0 w-56">
         <div className="rounded-2xl bg-white/[0.07] p-4 text-white shadow-xl ring-1 ring-white/10 backdrop-blur-md" style={{ animation: 'float-soft 6s ease-in-out infinite reverse' }}>
           <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-white/60"><span>En espera</span><Users size={13} /></div>
-          <ul className="space-y-1.5">
-            <AnimatePresence initial={false}>
+          {/* popLayout: el turno que sale no ocupa lugar, así la lista no se desborda de la tarjeta */}
+          <ul className="relative space-y-1.5 overflow-hidden">
+            <AnimatePresence initial={false} mode="popLayout">
               {queue.map((c, i) => (
-                <motion.li key={c} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="flex items-center justify-between rounded-lg bg-white/[0.06] px-2.5 py-1.5">
+                <motion.li key={c} layout initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.35 }} className="flex items-center justify-between rounded-lg bg-white/[0.06] px-2.5 py-1.5">
                   <span className="num text-base">{c}</span>
                   <span className="text-[11px] text-white/50">{(i + 1) * 3} min</span>
                 </motion.li>
@@ -86,15 +87,20 @@ function ProductShowcase() {
 /** Código de 6 dígitos en casillas separadas (acepta pegar el código completo). */
 function OtpInput({ value, onChange, onComplete }: { value: string; onChange: (v: string) => void; onComplete: (v: string) => void }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
+  // Valor actual sin esperar al render: si se tipea rápido (o un lector escribe), cada tecla ve lo anterior
+  const cur = useRef(value)
+  cur.current = value
   useEffect(() => refs.current[0]?.focus(), [])
   const digits = value.split('')
   const set = (i: number, ch: string) => {
-    const arr = Array.from({ length: 6 }, (_, k) => digits[k] ?? '')
+    // Cada casilla conserva su posición (las vacías son un espacio) para que borrar una no corra las demás
+    const arr = Array.from({ length: 6 }, (_, k) => (cur.current[k] ?? ' ').trim())
     arr[i] = ch
-    const next = arr.join('')
+    const next = arr.map((c) => c || ' ').join('').trimEnd()
+    cur.current = next
     onChange(next)
     if (ch && i < 5) refs.current[i + 1]?.focus()
-    if (next.length === 6 && !arr.includes('')) onComplete(next)
+    if (arr.every((c) => c)) onComplete(arr.join(''))
   }
   return (
     <div
@@ -112,13 +118,26 @@ function OtpInput({ value, onChange, onComplete }: { value: string; onChange: (v
         <input
           key={i}
           ref={(el) => { refs.current[i] = el }}
-          value={digits[i] ?? ''}
+          value={(digits[i] ?? '').trim()}
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
           aria-label={`Dígito ${i + 1}`}
-          onChange={(e) => set(i, e.target.value.replace(/\D/g, '').slice(-1))}
-          onKeyDown={(e) => { if (e.key === 'Backspace' && !digits[i] && i > 0) refs.current[i - 1]?.focus() }}
+          onChange={(e) => {
+            const d = e.target.value.replace(/\D/g, '')
+            // Autocompletado del celular / gestor de contraseñas: llega el código entero en una casilla
+            if (d.length > 1) {
+              const arr = Array.from({ length: 6 }, (_, k) => (cur.current[k] ?? ' ').trim())
+              d.slice(0, 6 - i).split('').forEach((ch, k) => (arr[i + k] = ch))
+              const next = arr.map((c) => c || ' ').join('').trimEnd()
+              cur.current = next
+              onChange(next)
+              refs.current[Math.min(5, i + d.length)]?.focus()
+              if (arr.every((c) => c)) onComplete(arr.join(''))
+              return
+            }
+            set(i, d)
+          }}
+          onKeyDown={(e) => { if (e.key === 'Backspace' && !(cur.current[i] ?? '').trim() && i > 0) refs.current[i - 1]?.focus() }}
           className="num h-14 w-full rounded-xl border border-line bg-surface text-center text-2xl text-ink shadow-sm transition focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15"
         />
       ))}
@@ -144,7 +163,7 @@ export default function Login() {
   const [code, setCode] = useState('')
   const [useBackup, setUseBackup] = useState(false)
   const [brand, setBrand] = useState<{ org: string; logo: string | null } | null>(null)
-  const [shake, setShake] = useState(0)
+  const shakeCtl = useAnimationControls()
   useEffect(() => {
     api<{ settings: { org_name: string }; logoVersion: string | null }>('/api/public/sectors')
       .then((d) => setBrand({ org: d.settings.org_name, logo: d.logoVersion }))
@@ -158,7 +177,7 @@ export default function Login() {
     setBusy(true)
     setError('')
     try {
-      const r = challenge ? await verifyMfa(challenge, (otp ?? code).trim()) : await login(username.trim(), password)
+      const r = challenge ? await verifyMfa(challenge, (otp ?? code).replace(/\s/g, '')) : await login(username.trim(), password)
       store.set(remember ? username.trim() : '')
       if ('mfaRequired' in r) {
         setChallenge(r.challenge)
@@ -170,7 +189,7 @@ export default function Login() {
     } catch (err) {
       const msg = (err as Error).message
       setError(msg)
-      setShake((x) => x + 1)
+      void shakeCtl.start({ x: [0, -10, 10, -6, 6, 0], transition: { duration: 0.4 } })
       if (challenge) {
         setCode('')
         if (/venció|Volvé a ingresar/.test(msg)) setChallenge(null)
@@ -237,7 +256,7 @@ export default function Login() {
         </div>
 
         <div className="flex flex-1 items-center justify-center py-10">
-          <motion.div key={shake} animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }} className="w-full max-w-[24rem]">
+          <motion.div animate={shakeCtl} className="w-full max-w-[24rem]">
             <AnimatePresence mode="wait">
               {!challenge ? (
                 <motion.form key="pw" onSubmit={submit} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} className="space-y-5" noValidate>
@@ -304,7 +323,7 @@ export default function Login() {
                   <AnimatePresence>
                     {error && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="alert" className="rounded-xl border border-danger/25 bg-danger-soft px-3.5 py-2.5 text-[13.5px] text-danger">{error}</motion.p>}
                   </AnimatePresence>
-                  <button type="submit" disabled={busy || code.length < 6} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-hover disabled:opacity-50">
+                  <button type="submit" disabled={busy || code.replace(/\s/g, '').length < 6} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-white shadow-lg shadow-brand/25 hover:bg-brand-hover disabled:opacity-50">
                     {busy ? <Loader2 size={18} className="animate-spin" /> : 'Verificar'}
                   </button>
                   <button type="button" onClick={() => { setUseBackup((v) => !v); setCode('') }} className="w-full text-center text-[13px] text-muted underline-offset-2 hover:text-ink hover:underline">

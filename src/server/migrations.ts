@@ -491,4 +491,11 @@ export const migrations: Record<string, Migration> = {
       await db.schema.alterTable('media').addColumn('title', 'varchar(120)').execute()
     },
   },
+
+  /** 007: último intervalo de 30 s aceptado en el doble factor, para que un código no se pueda usar dos veces. */
+  '007_totp_replay': {
+    async up(db: Kysely<any>) {
+      await db.schema.alterTable('users').addColumn('totp_last_step', 'bigint').execute()
+    },
+  },
 }

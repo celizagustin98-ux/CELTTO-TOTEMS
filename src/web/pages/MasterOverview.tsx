@@ -154,7 +154,7 @@ export default function Overview() {
         <StatCard label="Turnos emitidos" value={tot.total} icon={<Ticket size={16} />} hint={tot.absent ? `${tot.absent} ausentes` : 'Hoy'} />
         <StatCard label="En espera" value={tot.waiting} icon={<Hourglass size={16} />} tone={oldest >= 30 ? 'danger' : oldest >= 15 ? 'warn' : 'brand'} hint={tot.waiting ? `La más larga: ${oldest} min` : 'Sin espera'} />
         <StatCard label="Atendidos" value={tot.done} icon={<UserCheck size={16} />} tone="ok" hint={`${tot.active} en atención ahora`} />
-        <StatCard label="Espera promedio" value={avgWait} icon={<Clock size={16} />} format={(n) => (n < 1 ? '<1 min' : `${Math.round(n)} min`)} hint="Desde que sacan turno hasta el llamado" />
+        <StatCard label="Espera promedio" value={avgWait} icon={<Clock size={16} />} format={(n) => (!waits.length ? '—' : n < 1 ? '<1 min' : `${Math.round(n)} min`)} hint="Desde que sacan turno hasta el llamado" />
       </motion.div>
 
       <motion.div variants={item} className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">

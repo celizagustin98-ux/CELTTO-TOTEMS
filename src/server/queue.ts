@@ -51,7 +51,9 @@ export async function createTicket(ctx: Ctx, buttonId: number, patient?: Patient
   // Identificación del paciente según la configuración del tótem
   let pat: { id: number; first_name: string; last_name: string } | null = null
   if (settings.totem_patient_mode !== 'off' && patient?.document) pat = await resolvePatientForTicket(ctx, patient)
-  else if (settings.totem_patient_mode === 'required') throw new HttpError(400, 'Ingresá tu número de documento')
+  // Un turno emitido sin conexión ya está impreso en la mano del paciente: entra aunque no se haya podido identificar
+  // (la secretaria completa los datos al atenderlo). Si no, quedaría trabado en el tótem y el paciente nunca sería llamado.
+  else if (settings.totem_patient_mode === 'required' && !offline) throw new HttpError(400, 'Ingresá tu número de documento')
   const now = offline?.createdAt ?? nowIso()
   const date = offline ? businessDate(ctx.cfg.timezone, new Date(now)) : today(ctx)
   const publicToken = randomBytes(12).toString('base64url')

@@ -33,3 +33,6 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
 export function waitLevel(min: number, warn: number, danger: number): 'ok' | 'warn' | 'danger' {
   return min >= danger ? 'danger' : min >= warn ? 'warn' : 'ok'
 }
+
+/** Códigos largos (los emitidos sin conexión, ej. A-T3-001) se muestran más chicos para que entren en una línea. */
+export const isLongCode = (code: string) => code.length > 6

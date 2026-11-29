@@ -348,13 +348,19 @@ describe('doble factor', () => {
     const setup = (await call('POST', '/api/auth/mfa/setup', c)).body
     assert.match(setup.otpauth, /^otpauth:\/\/totp\//)
     assert.equal((await call('POST', '/api/auth/mfa/enable', c, { code: '000000' })).status, 400)
-    const en = (await call('POST', '/api/auth/mfa/enable', c, { code: totpCode(setup.secret) })).body
+    // Activa con el código del intervalo anterior (dentro de la tolerancia) para que el actual siga libre
+    const now = Math.floor(Date.now() / 30000)
+    const en = (await call('POST', '/api/auth/mfa/enable', c, { code: totpCode(setup.secret, now - 1) })).body
     assert.equal(en.backupCodes.length, 8)
     const step1 = (await call('POST', '/api/auth/login', '', { username: 'mfa.user', password: 'password123' })).body
     assert.equal(step1.mfaRequired, true)
     assert.equal((await call('POST', '/api/auth/mfa', '', { challenge: step1.challenge, code: '123456' })).status, 401)
-    const ok = await call('POST', '/api/auth/mfa', '', { challenge: step1.challenge, code: totpCode(setup.secret) })
+    const ok = await call('POST', '/api/auth/mfa', '', { challenge: step1.challenge, code: totpCode(setup.secret, now) })
     assert.equal(ok.status, 200)
+    // El mismo código no sirve dos veces, ni uno de un intervalo ya usado
+    const replay = (await call('POST', '/api/auth/login', '', { username: 'mfa.user', password: 'password123' })).body
+    assert.equal((await call('POST', '/api/auth/mfa', '', { challenge: replay.challenge, code: totpCode(setup.secret, now) })).status, 401)
+    assert.equal((await call('POST', '/api/auth/mfa', '', { challenge: replay.challenge, code: totpCode(setup.secret, now - 1) })).status, 401)
     const step2 = (await call('POST', '/api/auth/login', '', { username: 'mfa.user', password: 'password123' })).body
     assert.equal((await call('POST', '/api/auth/mfa', '', { challenge: step2.challenge, code: en.backupCodes[0] })).status, 200)
     const step3 = (await call('POST', '/api/auth/login', '', { username: 'mfa.user', password: 'password123' })).body
@@ -432,5 +438,18 @@ describe('productividad y sin conexión', () => {
     assert.equal(r2.results[0].code, r1.results[0].code)
     const n = await ctx.db.selectFrom('tickets').select('id').where('offline_ref', '=', 'offline-ref-0001').execute()
     assert.equal(n.length, 1)
+  })
+
+  test('con DNI obligatorio, un turno sin conexión de un paciente nuevo igual entra a la fila', async () => {
+    await call('PUT', '/api/admin/settings', owner, { totem_patient_mode: 'required' })
+    const body = { deviceKey: 'totem-offline-2', tickets: [{ ref: 'offline-ref-0002', buttonId: btnB, code: 'R-T9-002', createdAt: new Date(Date.now() - 30_000).toISOString(), patient: { document: '39888777' } }] }
+    const r = (await call('POST', '/api/public/tickets/offline-sync', '', body)).body
+    assert.equal(r.results[0].ok, true, r.results[0].error)
+    const t = await ctx.db.selectFrom('tickets').select(['status', 'patient_id']).where('offline_ref', '=', 'offline-ref-0002').executeTakeFirstOrThrow()
+    assert.equal(t.status, 'waiting')
+    assert.equal(t.patient_id, null)
+    // En línea el DNI sigue siendo obligatorio
+    assert.equal((await call('POST', '/api/public/tickets', '', { buttonId: btnB })).status, 400)
+    await call('PUT', '/api/admin/settings', owner, { totem_patient_mode: 'off' })
   })
 })

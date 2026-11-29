@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { api, type Role, type User } from './lib/api'
-import { Spinner } from './ui'
+import { PageSpinner } from './ui'
 
 type LoginResult = User | { mfaRequired: true; challenge: string }
 interface AuthCtx {
@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const { user, loading } = useAuth()
   const loc = useLocation()
-  if (loading) return <Spinner />
+  if (loading) return <PageSpinner />
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
   // El rol exige doble factor y todavía no lo activó: primero "Mi cuenta"
   if (user.mfaSetupRequired && !loc.pathname.startsWith('/cuenta')) return <Navigate to="/cuenta" replace />
